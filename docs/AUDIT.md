@@ -1,7 +1,7 @@
 # Technical audit
 
 Static review of the repository at `fedb997` plus one full local run (242 tests, ruff clean,
-Windows, Python 3.14); rows 9 to 15 come from a later outside review, re-checked against the code
+Windows, Python 3.14); rows 9 to 17 come from a later outside review, re-checked against the code
 (268 tests passed, 5 skipped). Nothing here was exercised against a real iPhone. Severity is about
 impact on users, effort is a rough size for one person.
 
@@ -21,9 +21,9 @@ impact on users, effort is a rough size for one person.
 | 12 | Size was checked before reading, so a file growing in between got past the cap | Low | S | done: `files.read_capped` |
 | 13 | The TLS parser bounded the name by the packet, not by its extension | Low | S | done |
 | 14 | Owner-only files rely on the profile ACLs on Windows; the permission test is skipped there | Medium | M | open |
-| 16 | A new connection reusing a local port pair inherited the previous connection's SNI name | Medium | M | done: SYN and RST drop the name (`Packet.tcp_flags`); a lost SYN and RST still leaves a stale name until the next hello |
-| 17 | HTTP/2 connection coalescing: one TLS connection can carry requests for other origins, so the handshake name is not always the domain of every request | Low | L | open, a capture limit: decrypting is out of scope |
-| 15 | ClientHello split across segments, QUIC and ECH give no SNI (DNS or address only) | Low | L | open, a capture limit |
+| 15 | A new connection reusing a local port pair inherited the previous connection's SNI name | Medium | M | done: SYN and RST drop the name (`Packet.tcp_flags`); a lost SYN and RST still leaves a stale name until the next hello |
+| 16 | HTTP/2 connection coalescing: one TLS connection can carry requests for other origins, so the handshake name is not always the domain of every request | Low | L | open, a capture limit: decrypting is out of scope |
+| 17 | ClientHello split across segments, QUIC and ECH give no SNI (DNS or address only) | Low | L | open, a capture limit |
 
 ## What is already solid
 
