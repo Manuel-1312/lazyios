@@ -15,7 +15,6 @@ Background activity is not judged: no interface lazyios uses says whether an app
 
 from __future__ import annotations
 
-import json
 import math
 import statistics
 from collections import deque
@@ -25,6 +24,7 @@ from pathlib import Path
 
 from .files import read_config
 from .flows import Flow
+from .parsing import loads_json
 from .privacy import HostRow
 from .sessions import Session
 
@@ -74,7 +74,7 @@ class Finding:
 def parse(text: str) -> Thresholds:
     """Raises ValueError with a message fit for the user."""
     try:
-        data = json.loads(text)
+        data = loads_json(text)
     except ValueError as e:
         raise ValueError(f"not valid JSON (line {getattr(e, 'lineno', '?')})") from None
     if not isinstance(data, dict):

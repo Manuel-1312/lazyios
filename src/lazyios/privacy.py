@@ -112,7 +112,9 @@ class HostAggregator:
         self.latest = 0.0
         self._rows: OrderedDict[tuple[str, str], HostRow] = OrderedDict()
         self._names: OrderedDict[str, str] = OrderedDict()  # ip -> name, from DNS answers
-        self._sni: OrderedDict[tuple[str, str], str] = OrderedDict()  # (app, ip) -> TLS name
+        # (app, local endpoint, remote endpoint) -> TLS name: one name per connection, because
+        # several sites behind one CDN address can be open from the same app at once
+        self._sni: OrderedDict[tuple[str, str, str], str] = OrderedDict()
         self._bare: dict[str, set[str]] = {}  # ip -> apps with a row under that bare address
         self.added: deque[HostRow] = deque(maxlen=MAX_ADDED)  # new rows, drained by alerts
 
@@ -132,9 +134,13 @@ class HostAggregator:
         """(apps, domains, tracker domains)."""
         return summarize(self._rows.values())
 
-    def name_for(self, process: str, ip: str) -> tuple[str, str]:
-        """(name, source) for an address as seen by an app; (ip, "ip") when no name is known."""
-        if name := self._sni.get((process, ip)):
+    def name_for(
+        self, process: str, ip: str, local: str | None = None, remote: str | None = None
+    ) -> tuple[str, str]:
+        """(name, source) for an address as seen by an app; (ip, "ip") when no name is known.
+        `local` and `remote` are the endpoints of one connection: only that connection's own
+        ClientHello can name it, never another connection to the same address."""
+        if local and remote and (name := self._sni.get((process, local, remote))):
             return name, "sni"
         if name := self._names.get(ip):
             return name, "dns"
@@ -155,9 +161,12 @@ class HostAggregator:
         except ValueError:
             return
         remote, rport, lport = (dst, dport, sport) if outbound else (src, sport, dport)
+        local_ep, remote_ep = (p.src, p.dst) if outbound else (p.dst, p.src)
         if p.proto == "tcp" and p.payload[:1] == b"\x16" and (name := parse_tls_sni(p.payload)):
-            self._learn_sni(process, remote, name, p.time)
-        row = self._row(process, *self.name_for(process, remote), p.time)
+            self._learn_sni(
+                process, local_ep, remote_ep, (lport, remote, rport, p.proto), name, p.time
+            )
+        row = self._row(process, *self.name_for(process, remote, local_ep, remote_ep), p.time)
         row.bytes += p.length
         row.first, row.last = min(row.first, p.time), max(row.last, p.time)
         self.latest = max(self.latest, p.time)
@@ -208,9 +217,13 @@ class HostAggregator:
                 for process in list(self._bare.get(ip, ())):  # answer arrived after the traffic
                     self._rename(process, ip, name, "dns", when)
 
-    def _learn_sni(self, process: str, ip: str, name: str, when: float) -> None:
-        _remember(self._sni, (process, ip), name)
-        self._rename(process, ip, name, "sni", when)  # traffic seen before the name
+    def _learn_sni(
+        self, process: str, local: str, remote: str, flow: tuple, name: str, when: float
+    ) -> None:
+        _remember(self._sni, (process, local, remote), name)
+        bare = self._rows.get((process, flow[1]))  # traffic seen before the name
+        if bare is not None and bare.flow_keys <= {flow}:  # only if it is all this connection's
+            self._rename(process, flow[1], name, "sni", when)
 
 
 def summarize(rows: Iterable[HostRow]) -> tuple[int, int, int]:

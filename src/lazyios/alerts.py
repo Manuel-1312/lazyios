@@ -14,12 +14,11 @@ rejected as a whole (defaults apply) and the reason is shown.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, fields
 from pathlib import Path
 
 from .files import read_config
-from .parsing import sanitize_host
+from .parsing import loads_json, sanitize_host
 from .privacy import HostRow
 
 FILE = "alerts.json"
@@ -54,7 +53,7 @@ class AlertRules:
 def parse(text: str) -> AlertRules:
     """Raises ValueError with a message fit for the user."""
     try:
-        data = json.loads(text)
+        data = loads_json(text)
     except ValueError as e:
         raise ValueError(f"not valid JSON (line {getattr(e, 'lineno', '?')})") from None
     if not isinstance(data, dict):

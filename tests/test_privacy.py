@@ -414,3 +414,29 @@ def test_bare_index_follows_evictions(monkeypatch):
     for i in range(10):
         agg.feed(pkt(dst=f"198.51.100.{i + 1}:443"))
     assert sum(len(apps) for apps in agg._bare.values()) == 3
+
+
+def test_sni_is_per_connection_not_per_address():
+    agg = HostAggregator(DB)
+    a, b = f"{PHONE}:50000", f"{PHONE}:50001"
+    agg.feed(pkt(src=a, payload=_client_hello("one.cdn-site.com")))
+    agg.feed(pkt(src=b, payload=_client_hello("two.cdn-site.com")))
+    agg.feed(pkt(src=a, length=300))  # later data on the first connection
+    by = {r.domain: r for r in agg.rows()}
+    assert by["one.cdn-site.com"].bytes == 400
+    assert by["two.cdn-site.com"].bytes == 100
+
+
+def test_bare_row_of_several_connections_is_not_renamed_by_one_hello():
+    agg = HostAggregator(DB)
+    agg.feed(pkt(src=f"{PHONE}:50000"))
+    agg.feed(pkt(src=f"{PHONE}:50001"))
+    agg.feed(pkt(src=f"{PHONE}:50001", payload=_client_hello("only.second.com")))
+    assert {r.domain for r in agg.rows()} == {"203.0.113.5", "only.second.com"}
+
+
+def test_tls_sni_cannot_read_past_its_extension():
+    hello = bytearray(_client_hello("app.adjust.com"))
+    i = bytes(hello).index(b"\x00\x00\x00\x13\x00\x11\x00\x00\x0e")  # type 0, size 19, name list
+    hello[i + 2 : i + 4] = (4).to_bytes(2, "big")  # claims 4 bytes; the name needs 19
+    assert parse_tls_sni(bytes(hello)) is None

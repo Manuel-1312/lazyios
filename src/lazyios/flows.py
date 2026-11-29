@@ -121,7 +121,7 @@ class FlowTable:
         else:
             self._flows.move_to_end(key)
         if flow.source != "sni":  # a better name may have arrived since the last packet
-            flow.domain, flow.source = self.names.name_for(flow.process, rip)
+            flow.domain, flow.source = self.names.name_for(flow.process, rip, local, remote)
         if outbound:
             flow.tx_bytes += p.length
             flow.tx_packets += 1

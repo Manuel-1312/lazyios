@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import struct
 from dataclasses import dataclass
@@ -18,6 +19,19 @@ _SYSLOG = re.compile(
 )
 
 LEVELS = ("debug", "info", "notice", "warning", "error", "fault")
+
+
+def _no_constant(name: str) -> object:
+    raise ValueError(f"{name} is not valid JSON")
+
+
+def loads_json(text: str) -> object:
+    """json.loads for untrusted text: only ValueError escapes (deep nesting and the
+    NaN/Infinity extensions are rejected)."""
+    try:
+        return json.loads(text, parse_constant=_no_constant)
+    except RecursionError:
+        raise ValueError("nested too deeply") from None
 
 
 def parse_syslog_line(raw: str) -> LogLine:
@@ -278,7 +292,7 @@ def _tls_sni(d: bytes) -> str | None:
         if kind == 0:  # server_name: list length, entry type (0 = host_name), length, name
             _, entry, length = struct.unpack_from("!HBH", d, off)
             name = d[off + 5 : off + 5 + length]
-            if entry != 0 or len(name) < length:
+            if entry != 0 or len(name) < length or 5 + length > size:  # stay inside the extension
                 return None
             return sanitize_host(name.decode("ascii"))
         off += size
