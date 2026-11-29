@@ -23,6 +23,7 @@ MAX_ADDED = 1000
 KERNEL_PID = 0xFFFFFFFF
 EPHEMERAL = 49152
 DNS_PORTS = (53, 5353)
+SYN, RST, ACK = 0x02, 0x04, 0x10  # TCP flag bits
 TRACKER_CATEGORIES = frozenset({"ads", "analytics", "telemetry"})
 SORTS = ("bytes", "flows", "app", "domain")
 # how a name was tied to an address, weakest first: none, a DNS answer for that address (shared
@@ -162,11 +163,16 @@ class HostAggregator:
             return
         remote, rport, lport = (dst, dport, sport) if outbound else (src, sport, dport)
         local_ep, remote_ep = (p.src, p.dst) if outbound else (p.dst, p.src)
+        sni_key = (process, local_ep, remote_ep)
+        if p.proto == "tcp" and p.tcp_flags & (SYN | ACK) == SYN:
+            self._sni.pop(sni_key, None)  # a new connection may reuse this port pair
         if p.proto == "tcp" and p.payload[:1] == b"\x16" and (name := parse_tls_sni(p.payload)):
             self._learn_sni(
                 process, local_ep, remote_ep, (lport, remote, rport, p.proto), name, p.time
             )
         row = self._row(process, *self.name_for(process, remote, local_ep, remote_ep), p.time)
+        if p.proto == "tcp" and p.tcp_flags & RST:
+            self._sni.pop(sni_key, None)  # the connection is over; its name must not outlive it
         row.bytes += p.length
         row.first, row.last = min(row.first, p.time), max(row.last, p.time)
         self.latest = max(self.latest, p.time)

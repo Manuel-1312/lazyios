@@ -62,6 +62,7 @@ class IpInfo:
     src: str
     dst: str
     payload: bytes = b""
+    tcp_flags: int = 0
 
 
 _PROTOS = {1: "icmp", 2: "igmp", 6: "tcp", 17: "udp", 58: "icmp6"}
@@ -140,6 +141,7 @@ def parse_ip_packet(data: bytes) -> IpInfo | None:
         _endpoint(src, l4[0:2] if has_ports else None, v6),
         _endpoint(dst, l4[2:4] if has_ports else None, v6),
         _l4_payload(proto_num, l4),
+        l4[13] if proto_num == 6 and len(l4) >= 20 else 0,
     )
 
 

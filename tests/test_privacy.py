@@ -220,9 +220,10 @@ DB = TrackerDB({"tracker.net": ["analytics", "Tracker Inc"], "com": ["ads", "Eve
 PHONE = "192.168.0.204"
 
 
-def pkt(proc="App", pid=7, proto="tcp", src=None, dst=None, payload=b"", length=100, when=1.0):
+def pkt(proc="App", pid=7, proto="tcp", src=None, dst=None, payload=b"", length=100, when=1.0,
+        flags=0):  # fmt: skip
     return Packet(when, pid, proc, "en0", proto, src or f"{PHONE}:50000", dst or "203.0.113.5:443",
-                  length, payload)  # fmt: skip
+                  length, payload, flags)  # fmt: skip
 
 
 def answer(host, ip, **kw):
@@ -440,3 +441,34 @@ def test_tls_sni_cannot_read_past_its_extension():
     i = bytes(hello).index(b"\x00\x00\x00\x13\x00\x11\x00\x00\x0e")  # type 0, size 19, name list
     hello[i + 2 : i + 4] = (4).to_bytes(2, "big")  # claims 4 bytes; the name needs 19
     assert parse_tls_sni(bytes(hello)) is None
+
+
+def test_a_new_syn_on_a_reused_port_pair_drops_the_old_name():
+    agg = HostAggregator(DB)
+    agg.feed(pkt(payload=_client_hello("old.site.com")))
+    agg.feed(pkt(length=500, flags=0x02))  # new connection, same ports, no hello captured
+    by = {r.domain: r.bytes for r in agg.rows()}
+    assert by == {"old.site.com": 100, "203.0.113.5": 500}
+
+
+def test_a_syn_ack_or_data_keeps_the_name_but_rst_ends_it():
+    agg = HostAggregator(DB)
+    agg.feed(pkt(payload=_client_hello("old.site.com")))
+    agg.feed(pkt(length=200, flags=0x12))  # SYN-ACK is not a new connection
+    agg.feed(pkt(length=50, flags=0x04))  # RST: counted on the named row, then forgotten
+    agg.feed(pkt(length=500))
+    by = {r.domain: r.bytes for r in agg.rows()}
+    assert by == {"old.site.com": 350, "203.0.113.5": 500}
+
+
+def test_tcp_flags_are_read_from_the_header():
+    import struct
+
+    def ip(flags):
+        tcp = struct.pack("!HHIIBBHHH", 50000, 443, 0, 0, 5 << 4, flags, 0, 0, 0)
+        head = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(tcp), 0, 0, 64, 6, 0,
+                           bytes([10, 0, 0, 2]), bytes([203, 0, 113, 5]))  # fmt: skip
+        return head + tcp
+
+    assert parse_ip_packet(ip(0x02)).tcp_flags == 0x02
+    assert parse_ip_packet(ip(0x12)).tcp_flags == 0x12
