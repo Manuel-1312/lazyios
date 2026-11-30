@@ -220,9 +220,10 @@ DB = TrackerDB({"tracker.net": ["analytics", "Tracker Inc"], "com": ["ads", "Eve
 PHONE = "192.168.0.204"
 
 
-def pkt(proc="App", pid=7, proto="tcp", src=None, dst=None, payload=b"", length=100, when=1.0):
+def pkt(proc="App", pid=7, proto="tcp", src=None, dst=None, payload=b"", length=100, when=1.0,
+        flags=0):  # fmt: skip
     return Packet(when, pid, proc, "en0", proto, src or f"{PHONE}:50000", dst or "203.0.113.5:443",
-                  length, payload)  # fmt: skip
+                  length, payload, flags)  # fmt: skip
 
 
 def answer(host, ip, **kw):
@@ -414,3 +415,60 @@ def test_bare_index_follows_evictions(monkeypatch):
     for i in range(10):
         agg.feed(pkt(dst=f"198.51.100.{i + 1}:443"))
     assert sum(len(apps) for apps in agg._bare.values()) == 3
+
+
+def test_sni_is_per_connection_not_per_address():
+    agg = HostAggregator(DB)
+    a, b = f"{PHONE}:50000", f"{PHONE}:50001"
+    agg.feed(pkt(src=a, payload=_client_hello("one.cdn-site.com")))
+    agg.feed(pkt(src=b, payload=_client_hello("two.cdn-site.com")))
+    agg.feed(pkt(src=a, length=300))  # later data on the first connection
+    by = {r.domain: r for r in agg.rows()}
+    assert by["one.cdn-site.com"].bytes == 400
+    assert by["two.cdn-site.com"].bytes == 100
+
+
+def test_bare_row_of_several_connections_is_not_renamed_by_one_hello():
+    agg = HostAggregator(DB)
+    agg.feed(pkt(src=f"{PHONE}:50000"))
+    agg.feed(pkt(src=f"{PHONE}:50001"))
+    agg.feed(pkt(src=f"{PHONE}:50001", payload=_client_hello("only.second.com")))
+    assert {r.domain for r in agg.rows()} == {"203.0.113.5", "only.second.com"}
+
+
+def test_tls_sni_cannot_read_past_its_extension():
+    hello = bytearray(_client_hello("app.adjust.com"))
+    i = bytes(hello).index(b"\x00\x00\x00\x13\x00\x11\x00\x00\x0e")  # type 0, size 19, name list
+    hello[i + 2 : i + 4] = (4).to_bytes(2, "big")  # claims 4 bytes; the name needs 19
+    assert parse_tls_sni(bytes(hello)) is None
+
+
+def test_a_new_syn_on_a_reused_port_pair_drops_the_old_name():
+    agg = HostAggregator(DB)
+    agg.feed(pkt(payload=_client_hello("old.site.com")))
+    agg.feed(pkt(length=500, flags=0x02))  # new connection, same ports, no hello captured
+    by = {r.domain: r.bytes for r in agg.rows()}
+    assert by == {"old.site.com": 100, "203.0.113.5": 500}
+
+
+def test_a_syn_ack_or_data_keeps_the_name_but_rst_ends_it():
+    agg = HostAggregator(DB)
+    agg.feed(pkt(payload=_client_hello("old.site.com")))
+    agg.feed(pkt(length=200, flags=0x12))  # SYN-ACK is not a new connection
+    agg.feed(pkt(length=50, flags=0x04))  # RST: counted on the named row, then forgotten
+    agg.feed(pkt(length=500))
+    by = {r.domain: r.bytes for r in agg.rows()}
+    assert by == {"old.site.com": 350, "203.0.113.5": 500}
+
+
+def test_tcp_flags_are_read_from_the_header():
+    import struct
+
+    def ip(flags):
+        tcp = struct.pack("!HHIIBBHHH", 50000, 443, 0, 0, 5 << 4, flags, 0, 0, 0)
+        head = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(tcp), 0, 0, 64, 6, 0,
+                           bytes([10, 0, 0, 2]), bytes([203, 0, 113, 5]))  # fmt: skip
+        return head + tcp
+
+    assert parse_ip_packet(ip(0x02)).tcp_flags == 0x02
+    assert parse_ip_packet(ip(0x12)).tcp_flags == 0x12

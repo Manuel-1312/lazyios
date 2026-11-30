@@ -144,6 +144,7 @@ class Packet:
     dst: str
     length: int
     payload: bytes = b""  # start of the TCP/UDP payload, for DNS and TLS parsing
+    tcp_flags: int = 0  # TCP flag byte; 0 for anything else
 
 
 @dataclass(frozen=True)

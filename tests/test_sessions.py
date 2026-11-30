@@ -135,3 +135,25 @@ def test_compare_finds_new_domains_trackers_and_the_last_version():
     assert app.new_domains == ["sdk.tracker.net", "cdn.app.example"]
     assert app.new_trackers == ["sdk.tracker.net"]
     assert not changes["Other"].known
+
+
+def test_deeply_nested_json_is_rejected_not_fatal(tmp_path):
+    deep = "[" * 100_000 + "]" * 100_000
+    assert sessions.parse(deep) is None
+    (tmp_path / "session-1.json").write_text(deep)
+    assert sessions.load(tmp_path) == []
+
+
+@pytest.mark.parametrize("seconds", ["Infinity", "NaN", "-Infinity", "1e999"])
+def test_non_finite_durations_are_rejected(seconds):
+    text = session_json()[:-1] + f', "seconds": {seconds}}}'
+    assert sessions.parse(text) is None
+
+
+def test_read_capped_never_returns_more_than_the_limit(tmp_path):
+    from lazyios.files import read_capped
+
+    f = tmp_path / "x"
+    f.write_bytes(b"a" * 11)
+    assert read_capped(f, 10) is None
+    assert read_capped(f, 11) == "a" * 11

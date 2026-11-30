@@ -105,6 +105,7 @@ def _packet(p: DevicePacket) -> Packet:
         dst=info.dst if info else "-",
         length=len(p.data),
         payload=info.payload[:PAYLOAD_MAX] if info and info.proto in ("tcp", "udp") else b"",
+        tcp_flags=info.tcp_flags if info else 0,
     )
 
 
