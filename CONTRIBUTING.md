@@ -1,7 +1,5 @@
 # Contributing
 
-Bug reports, device reports and pull requests are welcome.
-
 ## Reporting a bug
 
 Use the bug report template and include the iOS version and build, the iPhone model, your OS,
@@ -17,20 +15,26 @@ say which build worked and which one does not.
 
 Python 3.11 or newer (3.12 recommended):
 
-    git clone https://github.com/Manuel-1312/lazyios
-    cd lazyios
-    python -m venv .venv
-    .venv/bin/pip install -e ".[dev]"        # .venv\Scripts\pip on Windows
+```
+git clone https://github.com/Manuel-1312/lazyios
+cd lazyios
+python -m venv .venv
+.venv/bin/pip install -e ".[dev]"        # .venv\Scripts\pip on Windows
+```
 
 Run it without a phone:
 
-    python -m lazyios --demo
+```
+python -m lazyios --demo
+```
 
 ## Before opening a pull request
 
-    ruff check
-    ruff format --check
-    pytest
+```
+ruff check
+ruff format --check
+pytest
+```
 
 CI runs the same on Linux, macOS and Windows with Python 3.11, 3.12 and 3.13. Tests use the
 fake backend in `src/lazyios/fake.py` and never need a device. If a change depends on what a

@@ -25,6 +25,11 @@ app.py        Textual app: status line, workers, the one shared capture
 tabs/         one widget per tab; TableTab gives filter + refresh to list tabs
 ```
 
+```
+ backend           parsing / privacy        tabs
+ (acquisition) ──▶ (analysis)          ──▶  (presentation)
+```
+
 Data flows one way: backend (acquisition) -> parsing/privacy (analysis) -> tabs (presentation).
 Tabs never import pymobiledevice3; anything new goes through `Backend` so `FakeBackend` can
 drive it in tests without an iPhone.
@@ -36,6 +41,9 @@ New features keep that split instead of a rewrite:
 - **acquisition**: new `Backend` methods, each with a `FakeBackend` twin.
 - **analysis**: pure modules fed by data types (`flows.py`, later `anomaly.py` for rules), unit
   tested without Textual.
+- **storage**: `files.py` for every file lazyios writes (permissions, no overwrite, size caps,
+  SHA-256 sidecars).
+- **presentation**: tabs stay thin; bounded buffers everywhere (deque / capped dicts).
 
 ## Performance
 
@@ -60,9 +68,6 @@ tied to an address in one of three ways, and every row and export says which:
 SNI is never borrowed across apps. A DNS answer that arrives after the traffic renames the rows
 that only had the address. pktap sometimes leaves the pid off inbound packets; such a packet is
 counted for an app only when protocol and both endpoints match that app's connection.
-- **storage**: `files.py` for every file lazyios writes (permissions, no overwrite, size caps,
-  SHA-256 sidecars).
-- **presentation**: tabs stay thin; bounded buffers everywhere (deque / capped dicts).
 
 ## What the device actually exposes
 

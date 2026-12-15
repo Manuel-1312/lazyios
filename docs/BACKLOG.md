@@ -29,5 +29,6 @@ a run on a real iPhone before they are called done. Context is in `ROADMAP.md`.
 - Local web dashboard bound to 127.0.0.1, only if the offline reports show demand.
 
 ## Done in 0.5.0
+
 `lazyios diff` with `--json`, `--html`, `--fail-on-new-trackers`; `--selftest` in CI; build
 attestation on releases; audit, roadmap, testing and releasing docs.

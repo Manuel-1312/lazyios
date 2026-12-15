@@ -22,7 +22,8 @@
 
 ## 0.3.0
 
-New tabs and tools
+### New tabs and tools
+
 - conns (8): every connection from the capture with app, pid, endpoints, bytes up and down,
   new vs returning destinations, domain with a confidence level (TLS SNI, DNS or none),
   `app:` `domain:` `ip:` `port:` `proto:` filters, JSON/CSV export
@@ -40,21 +41,24 @@ New tabs and tools
 - command palette (`ctrl+p`), configurable keys (`keys.json`), contextual help, level filter
   in logs (`v`), resizable conditions pane (`[` `]`), activity in the status line
 
-Safety and privacy
+### Safety and privacy
+
 - output files owner-only (0700 / 0600) and never overwritten
 - reports come with a `.sha256` file
 - `--anonymize` for exports, `--keep-files` and `--keep-sessions` retention,
   `--max-capture-mb` cap on capture size
 - diagnostic log `lazyios.log` (owner-only, rotated) instead of tracebacks on screen
 
-Fixes
+### Fixes
+
 - the syslog stream reconnects after an unplug instead of stopping for good
 - a stale developer session is dropped when the phone is unplugged or replaced
 - screenshots taken within the same second no longer overwrite each other
 - a DNS answer that arrives after the traffic now names the rows it belongs to
 - CSV export no longer fails on Windows in time zones west of UTC
 
-Under the hood
+### Under the hood
+
 - CI on Windows, Linux and macOS; release binaries built from `uv.lock` with hash-checked
   dependencies
 - packet analysis about 3.4x faster (96k packets/s on a desktop CPU)

@@ -1,16 +1,20 @@
+```
+LAZYIOS(1)                Manuel-1312 field tools                 LAZYIOS(1)
+
+lazyios - terminal UI for iPhones over USB
+```
+
 # lazyios
 
-[![ci](https://github.com/Manuel-1312/lazyios/actions/workflows/ci.yml/badge.svg)](https://github.com/Manuel-1312/lazyios/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/lazyios)](https://pypi.org/project/lazyios/)
-[![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-[![python](https://img.shields.io/pypi/pyversions/lazyios)](https://pypi.org/project/lazyios/)
-[![platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-informational)](https://pypi.org/project/lazyios/)
+[![ci](https://img.shields.io/github/actions/workflow/status/Manuel-1312/lazyios/ci.yml?branch=main&style=flat-square&label=ci&labelColor=0D1117&color=30363D)](https://github.com/Manuel-1312/lazyios/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/lazyios?style=flat-square&label=pypi&labelColor=0D1117&color=1F6FEB)](https://pypi.org/project/lazyios/)
+[![license](https://img.shields.io/badge/license-GPL--3.0--or--later-30363D?style=flat-square&labelColor=0D1117)](LICENSE)
 
 Like lazygit, but for your iPhone. A keyboard-driven terminal app that talks to an iPhone over USB: read the system log, list and kill processes, launch apps, capture network traffic to a `.pcap`, throttle the network, take screenshots, fake a location, watch FPS. It runs on Windows, macOS and Linux, needs no jailbreak, no Xcode and no admin rights. Built on [Textual](https://github.com/Textualize/textual), using [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) as a library.
 
 ![lazyios demo: a live capture, every connection with its domain, privacy scores per app, the timeline and the security audit](docs/demo.gif)
 
-## Who is your iPhone talking to?
+## Who the iPhone talks to
 
 See which apps on your iPhone talk to which servers and trackers, live, without a proxy, a VPN profile or a jailbreak.
 
@@ -29,21 +33,24 @@ Limits, said plainly:
 
 Tracker data: AdGuard companiesdb, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), reduced to domain, category and company (see `src/lazyios/data/TRACKERS-LICENSE.md`).
 
-## Features
+## What it does
 
-- overview: device info, battery (level, cycles, health against design capacity, voltage, current, charger), developer mode state, `a` security audit
-- logs: live syslog with level colors, filter, pause, bounded buffer
-- processes: list, filter, kill (with confirmation), launch by bundle id, `m` live CPU, memory and network (bytes in and out per second) per process with a CPU history sparkline
-- apps: installed user apps, launch with enter
-- network: packet capture to a real `.pcap` with a live table, open in Wireshark; network, thermal and GPU conditions
-- privacy: which app talks to which domain, known trackers flagged, how each name was learned (TLS SNI, DNS or none), filter, sort, JSON and CSV export
-- conns: every connection from the capture with app, pid, endpoints, bytes up and down, new vs returning destinations, domain with a confidence level, `app:` `domain:` `ip:` `port:` `proto:` filters, JSON/CSV export with a SHA-256 file
-- score: a privacy score per app with every point taken off explained, tracker companies, domains new since earlier captures of the same phone (and whether the app was updated in between), configurable alerts
-- timeline: one time-ordered list of device connects and losses, captures, first contacts, network interfaces, syslog errors (folded per process and minute), conditions, app and process starts and exits, alerts and anomalies; time filters, JSON/CSV export
-- anomalies: traffic spikes, connections at a steady interval (beaconing), bursts of never-seen domains and big changes against earlier sessions, each with the numbers behind it
-- tools: screenshot, location simulation, FPS sparkline
-- devices: `d` lists every connected device (model, iOS, trust) and switches to another one; plugs and unplugs are noticed, and a device that comes back reconnects on its own
-- `--demo` runs on fake data, no device needed
+| area | what it does |
+| --- | --- |
+| overview | device info, battery (level, cycles, health against design capacity, voltage, current, charger), developer mode state, `a` security audit |
+| logs | live syslog with level colors, filter, pause, bounded buffer |
+| processes | list, filter, kill (with confirmation), launch by bundle id, `m` live CPU, memory and network (bytes in and out per second) per process with a CPU history sparkline |
+| apps | installed user apps, launch with enter |
+| network | packet capture to a real `.pcap` with a live table, open in Wireshark; network, thermal and GPU conditions |
+| privacy | which app talks to which domain, known trackers flagged, how each name was learned (TLS SNI, DNS or none), filter, sort, JSON and CSV export |
+| conns | every connection from the capture with app, pid, endpoints, bytes up and down, new vs returning destinations, domain with a confidence level, `app:` `domain:` `ip:` `port:` `proto:` filters, JSON/CSV export with a SHA-256 file |
+| score | a privacy score per app with every point taken off explained, tracker companies, domains new since earlier captures of the same phone (and whether the app was updated in between), configurable alerts |
+| timeline | one time-ordered list of device connects and losses, captures, first contacts, network interfaces, syslog errors (folded per process and minute), conditions, app and process starts and exits, alerts and anomalies; time filters, JSON/CSV export |
+| anomalies | traffic spikes, connections at a steady interval (beaconing), bursts of never-seen domains and big changes against earlier sessions, each with the numbers behind it |
+| tools | screenshot, location simulation, FPS sparkline |
+| devices | `d` lists every connected device (model, iOS, trust) and switches to another one; plugs and unplugs are noticed, and a device that comes back reconnects on its own |
+
+`--demo` runs on fake data, no device needed.
 
 ## Install
 
@@ -252,3 +259,5 @@ libimobiledevice and `idevicesyslog` are single-purpose command line tools, and 
 Copyright (C) 2026 Manuel Sánchez
 
 GPL-3.0-or-later, see [LICENSE](LICENSE).
+
+<sub>Manuel Sánchez Brito · Murcia · 2026 · no telemetry</sub>

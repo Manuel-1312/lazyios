@@ -13,6 +13,7 @@ Run everything: `uv run --extra dev pytest` (about a minute), then `ruff check` 
 | boot | the app starts and the demo device loads | `--selftest`, in CI and in the release job |
 
 ## Rules
+
 - A new feature goes through `Backend` with a `FakeBackend` twin, so it is testable without
   a phone. Pure modules take plain data and need no Textual.
 - Anything read from disk or the network is untrusted: test the malformed, oversized and
@@ -23,11 +24,13 @@ Run everything: `uv run --extra dev pytest` (about a minute), then `ruff check` 
   iOS and pymobiledevice3 versions.
 
 ## CI
+
 Ubuntu and Windows on Python 3.11, 3.12, 3.13, plus macOS on 3.12: lock check, lint, format,
 pytest, selftest. Release adds a hash-checked build of the three binaries, each run with
 `--version` and `--selftest`.
 
 ## Gaps
+
 - `device.py` and `app.py` are only covered through fakes; USB unplug and tunnel recovery
   need hardware runs (not done).
 - No long-capture memory test.
