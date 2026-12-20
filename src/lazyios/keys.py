@@ -8,11 +8,11 @@ untrusted input: an unknown id or a strange key rejects it as a whole and defaul
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
 from .files import read_config
+from .parsing import loads_json
 
 FILE = "keys.json"
 IDS = (
@@ -26,7 +26,7 @@ _KEY = re.compile(r"[A-Za-z0-9_+]{1,30}(?:,[A-Za-z0-9_+]{1,30}){0,3}")
 
 def parse(text: str) -> dict[str, str]:
     try:
-        data = json.loads(text)
+        data = loads_json(text)
     except ValueError as e:
         raise ValueError(f"not valid JSON (line {getattr(e, 'lineno', '?')})") from None
     if not isinstance(data, dict):

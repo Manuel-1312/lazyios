@@ -7,6 +7,7 @@ change too often to compare), never payloads or IPs. Files are read back as untr
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -14,8 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from .backend import App
-from .files import write_private
-from .parsing import clean_text, sanitize_host
+from .files import read_capped, write_private
+from .parsing import clean_text, loads_json, sanitize_host
 from .privacy import TRACKER_CATEGORIES, HostRow
 
 FORMAT = 1
@@ -103,7 +104,7 @@ def save(folder: Path, data: dict[str, Any], keep: int = KEEP, now: datetime | N
 def parse(text: str) -> Session | None:
     """A session from file content; None for anything that is not exactly the expected shape."""
     try:
-        data = json.loads(text)
+        data = loads_json(text)
     except ValueError:
         return None
     if not isinstance(data, dict) or data.get("format") != FORMAT:
@@ -135,7 +136,12 @@ def parse(text: str) -> Session | None:
 def _count(value: object, kind: type) -> bool:
     """A non-negative int (or, for float, any non-negative number); never a bool."""
     numbers = (int, float) if kind is float else (int,)
-    return not isinstance(value, bool) and isinstance(value, numbers) and value >= 0
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, numbers)
+        and math.isfinite(value)
+        and value >= 0
+    )
 
 
 def load(folder: Path, limit: int = KEEP) -> list[Session]:
@@ -145,12 +151,10 @@ def load(folder: Path, limit: int = KEEP) -> list[Session]:
     sessions: list[Session] = []
     for path in sorted(folder.glob("session-*.json"))[-limit:]:
         try:
-            if path.stat().st_size > MAX_FILE:
-                continue
-            text = path.read_text(encoding="utf-8")
+            text = read_capped(path, MAX_FILE)
         except (OSError, UnicodeDecodeError):
             continue
-        if (session := parse(text)) is not None:
+        if text is not None and (session := parse(text)) is not None:
             sessions.append(session)
     return sessions
 

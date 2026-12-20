@@ -52,6 +52,14 @@ def prune(folder: Path, prefix: str, keep: int) -> int:
     return removed
 
 
+def read_capped(path: Path, limit: int) -> str | None:
+    """UTF-8 text of a file, or None when it is larger than `limit` bytes. Reads at most
+    limit + 1 bytes from the open file, so a file that grows after a size check cannot get past."""
+    with path.open("rb") as f:
+        raw = f.read(limit + 1)
+    return None if len(raw) > limit else raw.decode("utf-8")
+
+
 def read_config(
     path: Path, parse: Callable[[str], T], default: T, max_file: int = 64 * 1024
 ) -> tuple[T, str | None]:
@@ -60,9 +68,10 @@ def read_config(
     try:
         if not path.is_file():
             return default, None
-        if path.stat().st_size > max_file:
+        text = read_capped(path, max_file)
+        if text is None:
             return default, f"{path.name} is larger than {max_file // 1024} KB, using defaults"
-        return parse(path.read_text(encoding="utf-8")), None
+        return parse(text), None
     except (OSError, UnicodeDecodeError) as e:
         return default, f"cannot read {path.name}: {type(e).__name__}, using defaults"
     except ValueError as e:
