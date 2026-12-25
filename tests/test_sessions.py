@@ -150,6 +150,13 @@ def test_non_finite_durations_are_rejected(seconds):
     assert sessions.parse(text) is None
 
 
+@pytest.mark.parametrize("value", [2**63, 10**400], ids=["2**63", "10**400"])
+def test_numbers_out_of_range_are_rejected(value):
+    app = f'{{"version": null, "domains": {{}}, "bytes": {value}}}'
+    assert sessions.parse(session_json()[:-1] + f', "seconds": {value}}}') is None
+    assert sessions.parse(session_json().replace('"apps": {}', f'"apps": {{"X": {app}}}')) is None
+
+
 def test_read_capped_never_returns_more_than_the_limit(tmp_path):
     from lazyios.files import read_capped
 

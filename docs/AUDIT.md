@@ -16,7 +16,7 @@ impact on users, effort is a rough size for one person.
 | 7 | No non-interactive entry point existed (CI, scripts); `lazyios diff` is the first | Low | M | done in #11 |
 | 8 | No Spanish documentation | Low | M | 7 |
 | 9 | A 200 KB file of nested `[` made `sessions.parse`/`load` (and the alerts, anomaly and keys parsers) raise `RecursionError`; found by an outside review and reproduced | Medium | S | done: `parsing.loads_json` |
-| 10 | `Infinity` and `1e999` were accepted as a session duration | Low | S | done: NaN/Infinity rejected, `math.isfinite` |
+| 10 | `Infinity` and `1e999` were accepted as a session duration | Low | S | done: NaN/Infinity rejected, numbers must be below 2**63 |
 | 11 | SNI was remembered per (app, address), so two sites on one CDN address from the same app were attributed to the last name seen | High | M | done: per connection |
 | 12 | Size was checked before reading, so a file growing in between got past the cap | Low | S | done: `files.read_capped` |
 | 13 | The TLS parser bounded the name by the packet, not by its extension | Low | S | done |
