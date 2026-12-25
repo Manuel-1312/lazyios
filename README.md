@@ -102,7 +102,7 @@ lazyios diff OLD NEW [--json] [--html FILE] [--fail-on-new-trackers]
 lazyios report SESSION [--json] [--html FILE]
 ```
 
-`diff` and `report` work on saved session files (see below) and need neither a device nor the interface. `diff` lists the domains and trackers that are new or gone per app between two sessions, and `--fail-on-new-trackers` exits 1 when a tracker domain is new, so it can run in CI. `report` shows one session, apps with the most tracker domains first. `report` is not in 0.5.0 yet.
+`diff` and `report` work on saved session files (see below) and need neither a device nor the interface. `diff` lists the domains and trackers that are new or gone per app between two sessions, and `--fail-on-new-trackers` exits 1 when a tracker domain is new, so it can run in CI. `report` shows one session, apps with the most tracker domains first.
 
 Each device gets its own folder, named after its UDID: captures, screenshots, reports and session history go to `~/lazyios/<udid>/captures`, `screenshots`, `reports` and `sessions` (`--out` changes `~/lazyios`). Settings files (`alerts.json`, `anomaly.json`) stay in `~/lazyios`. Before 0.3, files went straight into `~/lazyios/captures` and the like; they are left where they are. A capture stops by itself when its pcap reaches `--max-capture-mb` (1024 by default).
 

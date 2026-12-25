@@ -8,8 +8,8 @@ impact on users, effort is a rough size for one person.
 | # | Finding | Severity | Effort | Priority |
 | --- | --- | --- | --- | --- |
 | 1 | `tests/test_app.py::test_tab_switching` timed out once on windows/3.13 in CI (5 s `until`); passed on rerun and on the previous commit. Flaky UI timing, unrelated to the change under test | Medium | S | 1 |
-| 2 | Actions are pinned by tag (`@v7`), not by commit SHA; the release job publishes binaries and uses `contents: write` | Medium | S | 2 |
-| 3 | `ci.yml` never runs `--selftest`; it only runs in `release.yml`, so a broken boot of the demo is found at tag time | Low | S | 3 |
+| 2 | Actions are pinned by tag (`@v7`), not by commit SHA; the release job publishes binaries and uses `contents: write` | Medium | S | done in `release.yml`; `ci.yml` stays on tags with a read-only token |
+| 3 | `ci.yml` never runs `--selftest`; it only runs in `release.yml`, so a broken boot of the demo is found at tag time | Low | S | done in #13 |
 | 4 | Release assets have `SHA256SUMS` but no build provenance attestation | Low | S | done (v0.6.0 binaries carry one) |
 | 5 | `device.py` (622 lines) and `app.py` (521) hold most of the logic that is hard to test without hardware; only `FakeBackend` covers them | Medium | L | 5 |
 | 6 | `except Exception` appears 4 times in `src/`; each should be checked for swallowed errors that never reach `lazyios.log` | Low | S | 6 |
