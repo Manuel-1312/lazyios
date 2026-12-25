@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lazyios"
-version = "0.6.0"
+version = "0.6.1"
 description = "Terminal UI to control your iPhone from Windows, macOS and Linux: see which apps talk to which servers and trackers, syslog, processes, packet capture, network conditions. No jailbreak, no Xcode."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -34,6 +34,7 @@ classifiers = [
 dependencies = [
     "textual>=8.2,<9",
     "pymobiledevice3>=11.36,<12",  # imports dvt internals that move between majors
+    "pycryptodome!=4.8.0",  # indirect; Windows Defender quarantines its _raw_aes.pyd (pycryptodome issue 1017)
 ]
 
 [project.optional-dependencies]

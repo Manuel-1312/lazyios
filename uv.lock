@@ -893,9 +893,10 @@ wheels = [
 
 [[package]]
 name = "lazyios"
-version = "0.6.0"
+version = "0.6.1"
 source = { editable = "." }
 dependencies = [
+    { name = "pycryptodome" },
     { name = "pymobiledevice3" },
     { name = "textual" },
 ]
@@ -912,6 +913,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "pycryptodome", specifier = "!=4.8.0" },
     { name = "pyinstaller", marker = "extra == 'build'", specifier = ">=6.11,<7" },
     { name = "pymobiledevice3", specifier = ">=11.36,<12" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9" },
