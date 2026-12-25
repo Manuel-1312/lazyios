@@ -84,6 +84,18 @@ async def test_tab_switching(tmp_path):
             await until(pilot, lambda name=name: tabs.active == name)
 
 
+async def test_fast_tab_switches_do_not_bounce_back(tmp_path):
+    app, _ = make(tmp_path)
+    async with app.run_test(size=SIZE) as pilot:
+        tabs = app.query_one(TabbedContent)
+        for _ in range(5):
+            app.action_tab(8)
+            app.action_tab(9)  # before conns has taken the focus
+            for _ in range(5):
+                await pilot.pause(0.02)
+                assert tabs.active == "score"
+
+
 async def test_logs_arrive_and_filter_narrows(tmp_path):
     app, _ = make(tmp_path)
     async with app.run_test(size=SIZE) as pilot:

@@ -99,6 +99,13 @@ def device_folder(udid: str) -> str:
     return safe or "unknown-device"
 
 
+class Pane(TabPane):
+    """A tab that only opens when asked: by default any late focus inside it reopens it."""
+
+    def on_tab_pane_focused(self, event: TabPane.Focused) -> None:
+        event.stop()
+
+
 class LazyiosApp(App[None]):
     CSS_PATH = "app.tcss"
     ENABLE_COMMAND_PALETTE = True  # ctrl+p
@@ -163,7 +170,7 @@ class LazyiosApp(App[None]):
         yield Static(id="status")
         with TabbedContent(initial="overview"):
             for n, (name, tab) in enumerate(TABS, 1):
-                with TabPane(f"{n % 10} {name}", id=name):
+                with Pane(f"{n % 10} {name}", id=name):
                     yield tab(id=f"{name}-tab")
         yield Footer(show_command_palette=False)
 
