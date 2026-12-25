@@ -9,6 +9,8 @@
   Infinity and out-of-range numbers are rejected instead of raising an error
 - the size limit on those files applies to the bytes actually read, also in `diff` and `report`
 - the TLS parser no longer reads a server name past the end of its extension
+- `pycryptodome` 4.8.0 is excluded: Windows Defender quarantines one of its files, and lazyios
+  then fails to start
 - known limit: in conns, a row whose port pair is reused keeps the first TLS name
 
 ## 0.6.0

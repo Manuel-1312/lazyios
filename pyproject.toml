@@ -34,6 +34,7 @@ classifiers = [
 dependencies = [
     "textual>=8.2,<9",
     "pymobiledevice3>=11.36,<12",  # imports dvt internals that move between majors
+    "pycryptodome!=4.8.0",  # indirect; Windows Defender quarantines its _raw_aes.pyd (pycryptodome issue 1017)
 ]
 
 [project.optional-dependencies]
