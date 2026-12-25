@@ -8,19 +8,19 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
-from .files import write_private
+from .files import read_capped, write_private
 from .sessions import MAX_FILE, AppDiff, Session, diff, parse
 
 
 def read_session(path: Path) -> Session:
     """A session file as untrusted input; raises ValueError with a message fit for the user."""
     try:
-        if path.stat().st_size > MAX_FILE:
-            raise ValueError(f"{path} is larger than {MAX_FILE // 1024 // 1024} MB")
-        session = parse(path.read_text(encoding="utf-8"))
+        text = read_capped(path, MAX_FILE)
     except (OSError, UnicodeDecodeError) as e:
         raise ValueError(f"cannot read {path}: {type(e).__name__}") from None
-    if session is None:
+    if text is None:
+        raise ValueError(f"{path} is larger than {MAX_FILE // 1024 // 1024} MB")
+    if (session := parse(text)) is None:
         raise ValueError(f"{path} is not a lazyios session file")
     return session
 

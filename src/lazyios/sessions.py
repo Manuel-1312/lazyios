@@ -7,7 +7,6 @@ change too often to compare), never payloads or IPs. Files are read back as untr
 from __future__ import annotations
 
 import json
-import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -134,14 +133,10 @@ def parse(text: str) -> Session | None:
 
 
 def _count(value: object, kind: type) -> bool:
-    """A non-negative int (or, for float, any non-negative number); never a bool."""
+    """A non-negative int (or, for float, any such number) below 2**63; never a bool. The upper
+    bound also rejects infinity and integers too large to convert to float."""
     numbers = (int, float) if kind is float else (int,)
-    return (
-        not isinstance(value, bool)
-        and isinstance(value, numbers)
-        and math.isfinite(value)
-        and value >= 0
-    )
+    return not isinstance(value, bool) and isinstance(value, numbers) and 0 <= value < 2**63
 
 
 def load(folder: Path, limit: int = KEEP) -> list[Session]:
