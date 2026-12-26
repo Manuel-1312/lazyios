@@ -81,7 +81,7 @@ class ConnsTab(ReportOpener, TableTab[Flow]):
         self.last_report = None
 
     def key(self, item: Flow) -> str:
-        return f"{item.pid}\x00{item.proto}\x00{item.local}\x00{item.remote}"
+        return "\x00".join(map(str, item.key))
 
     def matches(self, item: Flow, needle: str) -> bool:
         return matches(item, needle)

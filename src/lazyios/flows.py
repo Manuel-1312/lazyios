@@ -16,7 +16,7 @@ from typing import Any
 from .backend import Packet
 from .files import Scrub, write_tables
 from .parsing import clean_text, split_endpoint
-from .privacy import KERNEL_PID, HostAggregator, remote_is_dst
+from .privacy import ACK, KERNEL_PID, SYN, HostAggregator, remote_is_dst
 
 MAX_FLOWS = 5000
 MAX_DESTS = 10000
@@ -46,6 +46,11 @@ class Flow:
     tx_packets: int = 0
     rx_packets: int = 0
     seen: int = 1  # connections this app opened to this destination so far, this one included
+    reuse: int = 0  # earlier connections on this same port pair
+
+    @property
+    def key(self) -> tuple[int, str, str, str, int]:
+        return self.pid, self.proto, self.local, self.remote, self.reuse
 
     @property
     def bytes(self) -> int:
@@ -73,7 +78,8 @@ class FlowTable:
         self.names = names
         self.version = 0
         self.latest = 0.0
-        self._flows: OrderedDict[tuple[int, str, str, str], Flow] = OrderedDict()
+        # the open connection of each port pair under four fields, the ones before it under Flow.key
+        self._flows: OrderedDict[tuple[Any, ...], Flow] = OrderedDict()
         self._dests: OrderedDict[tuple[str, str, int | None], int] = OrderedDict()
         # (proto, local, remote) -> the app flow on that socket
         self._owners: dict[tuple[str, str, str], tuple[int, str, str, str]] = {}
@@ -105,11 +111,16 @@ class FlowTable:
         if p.pid == KERNEL_PID and (owner := self._owners.get(key[1:])) in self._flows:
             key = owner  # pktap left the pid off, but protocol and both endpoints are that app's
         flow = self._flows.get(key)
+        reuse = 0
+        # a SYN after an answer opens another connection; before one it is a retransmission
+        if flow and flow.rx_packets and p.pid != KERNEL_PID and p.tcp_flags & (SYN | ACK) == SYN:
+            self._flows[flow.key] = self._flows.pop(key)
+            reuse, flow = flow.reuse + 1, None
         opened = flow is None
         if flow is None:
             flow = Flow(
                 p.pid, process, p.proto, clean_text(p.interface), local, remote, rip, rport,
-                first=p.time, last=p.time, seen=self._count(process, rip, rport),
+                first=p.time, last=p.time, seen=self._count(process, rip, rport), reuse=reuse,
             )  # fmt: skip
             self._flows[key] = flow
             if p.pid != KERNEL_PID:
