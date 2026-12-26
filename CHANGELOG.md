@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- conns: a connection that reuses a port pair is a new row with its own name and bytes, instead
+  of adding to the earlier one and keeping its TLS name
+
 ## 0.6.1
 
 - privacy: a TLS name (SNI) now belongs to one connection, not to every connection from the

@@ -55,6 +55,33 @@ def test_same_ports_from_two_apps_are_two_connections():
     assert sorted(f.process for f in flows.rows()) == ["A", "B"]
 
 
+def test_a_reused_port_pair_is_a_new_connection_with_its_own_name():
+    agg, flows = table()
+    syn = pkt(flags=0x02)
+    feed(agg, flows, syn, inbound(flags=0x12), pkt(payload=_client_hello("old.site.com")))
+    feed(agg, flows, syn, inbound(flags=0x12), pkt(payload=_client_hello("new.site.com")))
+    feed(agg, flows, syn, inbound(flags=0x12, length=900))
+    assert [(f.name, f.tx_packets + f.rx_packets, f.seen) for f in flows.rows()] == [
+        ("old.site.com", 3, 1), ("new.site.com", 3, 2), ("", 2, 3),
+    ]  # fmt: skip
+    assert len({f.key for f in flows.rows()}) == 3
+
+
+def test_a_retransmitted_syn_is_the_same_connection():
+    agg, flows = table()
+    feed(agg, flows, *[pkt(flags=0x02)] * 3, inbound(flags=0x12))
+    [flow] = flows.rows()
+    assert (flow.tx_packets, flow.rx_packets) == (3, 1)
+
+
+def test_reused_port_pairs_stay_bounded(monkeypatch):
+    monkeypatch.setattr(flows_module, "MAX_FLOWS", 3)
+    agg, flows = table()
+    for _ in range(10):
+        feed(agg, flows, pkt(flags=0x02), inbound(flags=0x12))
+    assert [f.seen for f in flows.rows()] == [8, 9, 10]
+
+
 def test_domain_confidence_upgrades_from_dns_to_sni():
     agg, flows = table()
     feed(agg, flows, pkt())
